@@ -213,12 +213,18 @@ These columns are optional and do not need to be selected.
 </p>
 <p>
   <em>xl2cal</em> will check each row in your spreadsheet.
-  Any row that does not provide a valid date (however specified)
-  or without a valid Start time will be ignored,
-  with a warning.
+  Any row that does not provide a valid date (however specified), event name
+  or valid Start time will be ignored,
+  with either an <em>Error</em> or a <em>Warning</em> message.
   This allows you to have blank lines or other non-event rows in your
   spreadsheet.
-  You have two choices if a warning pops up for a row with invalid data.
+</p>
+<p>
+  In general, <em>Warning</em> messages are just that, a gentle warning that you
+  might have forgotten something. 
+  In contrast, <em>Error</em> messages indicate that there is something wrong
+  with a row in the spreadsheet which should probably be fixed.
+  You have two choices if a warning or error message pops up for a row.
   <ul>
     <li>To continue generating your iCalendar without this row,
         click <span class="instr-button">OK</span>.</li>
