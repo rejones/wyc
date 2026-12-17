@@ -34,7 +34,7 @@ limitations under the License.
 
 'use strict';
 
-const LOGGING = 1;             // 0 = no logging
+const LOGGING = 0;             // 0 = no logging
 
 const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Weds'];
 const monthNames = ['January','February','March','April','May','June','July','August',
