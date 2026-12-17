@@ -34,7 +34,7 @@ limitations under the License.
 
 'use strict';
 
-const LOGGING = 0;             // 0 = no logging
+const LOGGING = 1;             // 0 = no logging
 
 const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Weds'];
 const monthNames = ['January','February','March','April','May','June','July','August',
@@ -218,9 +218,10 @@ const OKCancel = '\n(Press OK to continue or Cancel to abort)';
  * @return true if user wants to continue, else false
  */
 function warnUserOrCancel(msg) { 
-  console.warn(msg);
+  const message = 'Warning: ' + msg;
+  console.warn(message);
   //alert(msg);
-  return confirm(msg + OKCancel);
+  return confirm(message + OKCancel);
 }
 
 
@@ -232,8 +233,8 @@ function warnUserOrCancel(msg) {
  */
 function bad(msg, lno, evt) {
   const message = evt ? 
-      `Line ${lno}: ${msg} so ignoring this line.\n\t${evt}` :
-      `Line ${lno}: ${msg} so ignoring this line.` ;
+      `Error: Line ${lno}: ${msg} so ignoring this line.\n\t${evt}\n(You should probably fix this)` :
+      `Error: Line ${lno}: ${msg} so ignoring this line.\n(You should probably fix this)` ;
   console.warn(message);
   //console.trace(message);  // in production, don't need trace; evt should almost always be line[eventCol]
   if (confirm(message)) {
@@ -1191,7 +1192,7 @@ function generateICal(data, calendarsToExport) {
     line = line.map(it => it.trim()); 
 
     // Warn use if there's no valid start
-    const start = line[startCol];
+    let start = line[startCol];
     if ( !start || !start.match(ANY_TIME_PATT) ) {
       // Ignore lines like header lines where date and start are both invalid
       if (!hasDate(line, theDefaultYear)) {
@@ -1199,7 +1200,9 @@ function generateICal(data, calendarsToExport) {
         continue;
       }
       else {
-        if (warnUserOrCancel(`Ignoring line ${theLineNumber}: Valid start time "${start}" not specified\n\t${line[eventCol]}`)) 
+        const thisStart = start ? start : '(none provided)';
+        const thisEvent = line[eventCol] ? line[eventCol] : '(no event name provided)';
+        if (warnUserOrCancel(`Ignoring line ${theLineNumber}: Valid start time not specified: "${thisStart}"\n\t${thisEvent}`)) 
           continue;
         else
           return null;
@@ -1223,29 +1226,29 @@ function generateICal(data, calendarsToExport) {
       const monthCol = columns.get(CMONTH); 
       const lineMonth = line[monthCol];
       if (!lineMonth) {         // Guard against empty cell
-        bad(`EMPTY MONTH`, theLineNumber, line[eventCol]);
+        bad(`Empty month`, theLineNumber, line[eventCol]);
         continue;
       }
       // allow either month number or string
       if (/^\d\d?$/.test(lineMonth)) {
         theMonth =  line[monthCol];
         if (theMonth < 1 || theMonth > 12) {
-          bad(`INVALID MONTH "${line[monthCol]}"`, theLineNumber, line[eventCol]);
+          bad(`Invalid month "${line[monthCol]}"`, theLineNumber, line[eventCol]);
           continue;
         }
       }
       else {
         if (!isMonth(lineMonth)) {
-          bad(`BAD MONTH NAME "${lineMonth}"`, theLineNumber, line[eventCol]);
+          bad(`Bad month name "${lineMonth}"`, theLineNumber, line[eventCol]);
           continue;
         }
         theMonth = months.get(lineMonth.toUpperCase().substr(0, MONTHS_PREFIX_LEN));
         if (!theMonth) {
-          bad(`CANNOT UNDERSTAND MONTH "${lineMonth}"`, theLineNumber, line[eventCol]);
+          bad(`Cannot understand month "${lineMonth}"`, theLineNumber, line[eventCol]);
           continue;
         }
         if (theMonth < 1 || theMonth > 12) {
-          bad(`INVALID MONTH "${line[monthCol]}"`, theLineNumber, line[eventCol]);
+          bad(`Invalid month "${line[monthCol]}"`, theLineNumber, line[eventCol]);
           continue;
         }
       }
@@ -1255,7 +1258,7 @@ function generateICal(data, calendarsToExport) {
       if (matchDay = (line[columns.get(CDAY)] || '').match(ORDINAL_DAY_PATT)) {  // Guard against empty cell
         theDay = matchDay[1];
       } else {
-        bad(`CANNOT UNDERSTAND DAY NUMBER`, theLineNumber, line[eventCol]); 
+        bad(`Cannot understand day number`, theLineNumber, line[eventCol]); 
         continue; 
       }
 
@@ -1265,12 +1268,12 @@ function generateICal(data, calendarsToExport) {
       // parse a date
       const dateCol = columns.get(CDATE);
       if (!line[dateCol]) {
-        bad(`EMPTY DATE`, theLineNumber, line[eventCol]);
+        bad(`Empty date`, theLineNumber, line[eventCol]);
         continue;
       }
       const dayMonthYear = parseDate(line[dateCol]);
       if (!dayMonthYear) {
-        bad(`BAD DATE "${line[dateCol]}"`, theLineNumber, line[eventCol]);
+        bad(`Bad date "${line[dateCol]}"`, theLineNumber, line[eventCol]);
         continue;
       }
       //console.log(dayMonthYear);
@@ -1292,7 +1295,7 @@ function generateICal(data, calendarsToExport) {
         dayMonthYear[1] :
         months.get(dayMonthYear[1].substr(0, 3));
       if (theMonth < 1 || theMonth > 12) {
-        bad(`INVALID MONTH "${theMonth}"`, theLineNumber, line[eventCol]);
+        bad(`Invalid month "${theMonth}"`, theLineNumber, line[eventCol]);
         continue;
       }
       //console.log('theDay - theMonth', theDay, theMonth);
@@ -1303,7 +1306,7 @@ function generateICal(data, calendarsToExport) {
     if (new Date(theYear, theMonth-1, theDay).getMonth() != theMonth-1) {
       console.log(new Date(theYear, theMonth-1, theDay).getMonth());
       console.log(`theYear ${theYear}, theMonth-1 ${theMonth-1}, theDay ${theDay}`);
-      bad(`NOT A VALID DATE`, theLineNumber, line[eventCol], line[eventCol]);
+      bad(`Not a valid date`, theLineNumber, line[eventCol], line[eventCol]);
       continue;
     }
     
@@ -1330,7 +1333,7 @@ function generateICal(data, calendarsToExport) {
     // Must have a Start time
     const theTimes = getTimes(line, start);
     if (!theTimes) {
-      bad(`CANNOT UNDERSTAND START TIME "${line[columns.get(CSTART)]}"`, theLineNumber, line[eventCol]); 
+      bad(`Cannot understand start time "${line[columns.get(CSTART)]}"`, theLineNumber, line[eventCol]); 
       continue; 
     }
 
@@ -1350,7 +1353,7 @@ function generateICal(data, calendarsToExport) {
       theEndMin = +theMin + +DEFAULT_DURATION_MIN;
     }
     if (theHour > 23 || theMin >59) {
-     bad(`INVALID START TIME "${line[columns.get(CSTART)]}"`, theLineNumber, line[eventCol]); 
+     bad(`Invalid start time "${line[columns.get(CSTART)]}"`, theLineNumber, line[eventCol]); 
       continue; 
     }
 
@@ -1362,7 +1365,7 @@ function generateICal(data, calendarsToExport) {
       const endCol = columns.get(CEND);
       const theEndTimes = getTimes(line, line[endCol]);
       if (!theEndTimes) {
-        bad(`CANNOT UNDERSTAND END TIME "${line[columns.get(CEND)]}"`, theLineNumber, line[eventCol]); 
+        bad(`Cannot understand end time "${line[columns.get(CEND)]}"`, theLineNumber, line[eventCol]); 
         continue; 
       }
       //console.log(`Line ${theLineNumber}: theHour: ${theHour}:${theMin}:${theTimes.TBA}, theEndHour: ${theEndHour}:${theEndMin}:${theEndTimes.TBA}`);
@@ -1377,7 +1380,7 @@ function generateICal(data, calendarsToExport) {
         theEndMin = theEndTimes.M;
       }
       if (+theEndHour > 23 || +theEndMin >59) {
-        bad(`INVALID END TIME "${line[columns.get(CEND)]}"`, theLineNumber, line[eventCol]); 
+        bad(`Invalid end time "${line[columns.get(CEND)]}"`, theLineNumber, line[eventCol]); 
         continue; 
       }
       if (LOGGING > 0) console.log(`Line ${theLineNumber}: theEndHour: ${theEndHour}:${theEndMin}:${theEndTimes.TBA}`);
@@ -1398,16 +1401,16 @@ function generateICal(data, calendarsToExport) {
         //console.log(line[columns.get(CEVENT)], line[columns.get(CSTART)], line[columns.get(CDURATION)]);
         const theDurationTimes = getDuration(line, line[columns.get(CDURATION)]);
         if (!theDurationTimes) {
-          bad(`CANNOT UNDERSTAND DURATION TIME "${line[columns.get(CDURATION)]}"`, theLineNumber, line[eventCol]); 
+          bad(`Cannot understand duration time "${line[columns.get(CDURATION)]}"`, theLineNumber, line[eventCol]); 
           continue; 
         }
         if (!theDurationTimes.TBA) {
           if (+theDurationTimes.H === 0 && +theDurationTimes.M === 0) {
-            bad(`DURATION "${line[columns.get(CDURATION)]}" MUST BE GREATER THAN 0`, theLineNumber, line[eventCol]); 
+            bad(`Duration "${line[columns.get(CDURATION)]}" MUST BE GREATER THAN 0`, theLineNumber, line[eventCol]); 
             continue; 
           }
           if (+theDurationTimes.M >= 60) {
-            bad(`DURATION MINUTES "${line[columns.get(CDURATION)]}" MUST BE LESS THAN 60`, theLineNumber, line[eventCol]); 
+            bad(`Duration minutes "${line[columns.get(CDURATION)]}" MUST BE LESS THAN 60`, theLineNumber, line[eventCol]); 
             continue; 
           }
           theEndHour = +theHour + +theDurationTimes.H;
@@ -1434,7 +1437,7 @@ function generateICal(data, calendarsToExport) {
       theEndMin -= 60;
     }
     if (+theEndHour >= 24) {
-      if (!warnUserOrCancel(`Line ${theLineNumber}: EVENT SPANS MIDNIGHT!\n\t${line[eventCol]} end changed to 23:59.`)) {
+      if (!warnUserOrCancel(`Line ${theLineNumber}: Event spans midnight!\n\t${line[eventCol]} end changed to 23:59.`)) {
         text = null;
         return null;
       }
@@ -1442,11 +1445,11 @@ function generateICal(data, calendarsToExport) {
       theEndMin = '59';
     }
     if ( (+theEndHour < +theHour) || ((+theEndHour == +theHour) && (+theEndMin <= +theMin)) ) {
-      bad(`Line ${theLineNumber}: EVENT ENDS BEFORE IT STARTS!\n\tFrom ${theHour}:${theMin} to ${theEndHour}:${theEndMin}`, theLineNumber, line[eventCol]);
+      bad(`Line ${theLineNumber}: Event ends before it starts!\n\tFrom ${theHour}:${theMin} to ${theEndHour}:${theEndMin}`, theLineNumber, line[eventCol]);
       continue;
     }
     else if ( (+theEndHour == +theHour)  && (+theEndMin == +theMin) ) {
-      bad(`Line ${theLineNumber}: EVENT ENDS WHEN IT STARTS!\n\tFrom ${theHour}:${theMin} to ${theEndHour}:${theEndMin}`, theLineNumber, line[eventCol]);
+      bad(`Line ${theLineNumber}: Event ends when it starts!\n\tFrom ${theHour}:${theMin} to ${theEndHour}:${theEndMin}`, theLineNumber, line[eventCol]);
       continue;
     }
       
